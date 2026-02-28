@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="robots" content="noindex" />
+<title>データ一覧</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<h1>データ一覧</h1>
+<a href="Q_A.html">記録フォームに戻る</a>
+<br>
+<button onclick="downloadCSV()">CSVダウンロード</button>
+<br>
+<table border="1" cellpadding="5" cellspacing="0" id="qaTable">
+  <thead>
+    <tr>
+      <th>食欲</th>
+      <th>生理中か否か</th>
+      <th>どうゆうものが食べたいか</th>
+      <th>備考</th>
+      <th>対応開始</th>
+      <th>対応終了</th>
+    </tr>
+  </thead>
+  <tbody>
+    <!-- データ行をここに挿入 -->
+  </tbody>
+</table>
+
+
+
+<script>
+// Supabase初期化（自分の値に変更してください）
+const SUPABASE_URL = "https://vauilmiiabzaefygzxvl.supabase.co";  // ←自分のURLに
+const SUPABASE_ANON_KEY = "sb_publishable_S3js9t8dEUI4ncshU66LjA_dn_2kCIU";  // ←自分のanonキーに
+
+const { createClient } = supabase;
+const client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+async function fetchData() {
+  const { data, error } = await client
+    .from('qa')
+    .select('*')
+    .order('start_time', { ascending: false });
+
+  if (error) {
+    alert("取得エラー: " + error.message);
+    return;
+  }
+
+  const tbody = document.querySelector('#qaTable tbody');
+  tbody.innerHTML = "";
+
+  data.forEach(row => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${row.appetite_category || ''}</td>
+      <td>${row.menstruation_category || ''}</td>
+      <td>${row.status_category || ''}</td>
+      <td>${row.question || ''}</td>
+      <td>${row.start_time ? new Date(row.start_time).toLocaleString() : ''}</td>
+      <td>${row.end_time ? new Date(row.end_time).toLocaleString() : ''}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  window.latestData = data; // CSV用に保持
+}
+
+function downloadCSV() {
+  if (!window.latestData || window.latestData.length === 0) {
+    alert("データがありません");
+    return;
+  }
+
+  const header = [
+    "食欲",
+    "生理中か否か",
+    "食べたいもの",
+    "備考",
+    "対応開始",
+    "対応終了"
+  ];
+
+  const rows = window.latestData.map(row => [
+    row.appetite_category,
+    row.menstruation_category,
+    row.status_category,
+    row.question,
+    row.start_time,
+    row.end_time
+  ]);
+
+  const csvContent =
+    [header, ...rows]
+      .map(e => e.map(v => `"${v ?? ''}"`).join(","))
+      .join("\n");
+
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "diet_data.csv";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+
+fetchData();
+</script>
+</body>
+</html>

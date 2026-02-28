@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="robots" content="noindex" />
+<title>ダイエット記録</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<h1>ダイエット記録</h1>
+このフォームを開いた時間が対応開始時刻になり、送信ボタンを押した時間が対応終了時刻となります。
+<form id="qaForm">
+  <!-- <label>担当者:<br /><input type="text" id="name" required></label><br /><br /> -->
+  
+  <label>食欲:<br />
+    <select id="appetite_category" required>
+      <option value="強い">強い</option>
+      <option value="普通">普通</option>
+      <option value="弱い">弱い</option>
+    </select>
+  </label><br /><br />
+
+  <label>生理中か否か:<br />
+    <select id="menstruation_category" required>
+      <option value="はい">はい</option>
+      <option value="いいえ">いいえ</option>
+      <option value="生理前">生理前</option>
+    </select>
+  </label><br /><br />
+
+  <label>どういうものを食べたいか:<br />
+    <select id="status_category"  onchange="toggleTextbox()">
+      <option value="甘い">甘い</option>
+      <option value="脂っこい">脂っこい</option>
+      <option value="other">その他</option>
+    </select>
+    <input type="text" id="otherText" placeholder="" style="display:none;">
+  </label><br /><br />
+  
+  <label>備考:<br /><textarea id="question" rows="4" required></textarea></label><br /><br />
+  
+  <button type="submit">送信</button></br>
+  <a href="Q_A_A.html">データ一覧</a>
+  
+</form>
+
+<div id="message" style="margin-top:20px;color:green;"></div>
+
+<script>
+// 1. 選択でテキストを追加
+function toggleTextbox() {
+      const select = document.getElementById("status_category");
+      const textbox = document.getElementById("otherText");
+
+      if (select.value === "other") {
+        textbox.style.display = "block";
+      } else {
+        textbox.style.display = "none";
+      }
+    }
+// 2. Supabase初期化（自分の値に差し替えてください）
+const SUPABASE_URL = "https://vauilmiiabzaefygzxvl.supabase.co";  // ←ここを自分のURLに
+const SUPABASE_ANON_KEY = "sb_publishable_S3js9t8dEUI4ncshU66LjA_dn_2kCIU";  // ←ここを自分のanonキーに
+
+const { createClient } = supabase;
+const client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const form = document.getElementById('qaForm');
+const messageDiv = document.getElementById('message');
+
+let startTime = new Date().toISOString();
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  const appetite_category = document.getElementById('appetite_category').value;
+  const menstruation_category = document.getElementById('menstruation_category').value;
+  const status_category = document.getElementById('status_category').value;
+  const otherText = document.getElementById('otherText').value;
+  const question = document.getElementById('question').value;
+  const endTime = new Date().toISOString();
+
+  // 「その他」の場合は入力値を使う
+  const finalStatus =
+    status_category === "other" ? otherText : status_category;
+
+  if (status_category === "other" && !otherText) {
+    messageDiv.style.color = "red";
+    messageDiv.textContent = "その他を選んだ場合は入力してください";
+    return;
+  }
+
+  const { error } = await client
+    .from('qa')
+    .insert([{
+      appetite_category,
+      menstruation_category,
+      status_category: finalStatus,
+      question,
+      start_time: startTime,
+      end_time: endTime
+    }]);
+
+  if (error) {
+    messageDiv.style.color = 'red';
+    messageDiv.textContent = '送信失敗: ' + error.message;
+  } else {
+    messageDiv.style.color = 'green';
+    messageDiv.textContent = '送信成功！';
+    form.reset();
+    startTime = new Date().toISOString();
+  }
+});
+</script>
+</body>
+</html>
